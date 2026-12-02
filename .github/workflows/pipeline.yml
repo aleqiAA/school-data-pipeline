@@ -1,0 +1,37 @@
+name: School Data Pipeline
+
+on:
+  schedule:
+    - cron: "0 7 * * 1"   # every Monday at 7am UTC
+  workflow_dispatch:        # also lets you run it manually from GitHub
+
+jobs:
+  run-pipeline:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install pandas matplotlib
+
+      - name: Clean attendance data
+        run: python scripts/clean_attendance.py
+
+      - name: Load into database
+        run: python scripts/load_attendance.py
+
+      - name: Generate dashboard
+        run: python scripts/dashboard.py
+
+      - name: Upload dashboard
+        uses: actions/upload-artifact@v4
+        with:
+          name: attendance-dashboard
+          path: reports/attendance_dashboard.png
