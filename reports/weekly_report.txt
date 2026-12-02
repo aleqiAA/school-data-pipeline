@@ -1,0 +1,19 @@
+
+NYC SCHOOL ATTENDANCE WEEKLY REPORT
+Generated: 2026-12-02
+=====================================
+
+TOP 5 SCHOOLS WITH HIGHEST ABSENCE RATES
+-----------------------------------------
+  79Q344       62.27%
+  79M331       58.49%
+  02M560       56.14%
+  13K616       53.21%
+  21K728       50.65%
+
+KEY FINDINGS
+------------
+  Worst day of week : Friday (11.17%)
+  Worst month       : June (15.11%)
+
+Source: NYC Open Data 2018-2019 School Year
