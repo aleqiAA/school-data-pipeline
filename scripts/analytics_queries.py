@@ -35,10 +35,36 @@ GROUP BY day_of_week
 ORDER BY absence_rate_pct DESC
 """
 
+query3 = """
+SELECT
+    CASE CAST(strftime('%m', Date) AS INTEGER)
+        WHEN 9  THEN 'September'
+        WHEN 10 THEN 'October'
+        WHEN 11 THEN 'November'
+        WHEN 12 THEN 'December'
+        WHEN 1  THEN 'January'
+        WHEN 2  THEN 'February'
+        WHEN 3  THEN 'March'
+        WHEN 4  THEN 'April'
+        WHEN 5  THEN 'May'
+        WHEN 6  THEN 'June'
+    END AS month,
+    ROUND(AVG(Absent * 100.0 / Enrolled), 2) AS absence_rate_pct
+FROM attendance
+GROUP BY strftime('%m', Date)
+ORDER BY absence_rate_pct DESC
+"""
+
 rows2 = conn.execute(query2).fetchall()
+rows3 = conn.execute(query3).fetchall()
 conn.close()
 
 print(f"\n{'Day':<12} {'Absence Rate %'}")
 print("-" * 26)
 for row in rows2:
+    print(f"{row[0]:<12} {row[1]}")
+
+print(f"\n{'Month':<12} {'Absence Rate %'}")
+print("-" * 26)
+for row in rows3:
     print(f"{row[0]:<12} {row[1]}")
