@@ -1,0 +1,21 @@
+
+NYC SCHOOL ATTENDANCE SUMMARY
+Generated: 2026-12-02
+==============================
+
+This report covers the 2018-2019 school year across 1583 NYC schools.
+
+Overall, the majority of schools maintain healthy attendance. However, 203 schools
+(12.8% of all schools) are flagged as at-risk, meaning
+more than 15% of their students are absent on an average day.
+
+The school with the highest absenteeism is 79Q344, where 62.27% of students
+are absent daily on average — more than half the student body.
+
+Looking at timing patterns, Friday is consistently the worst day of the week
+with a 11.17% absence rate, suggesting students extend their weekends.
+June is the worst month of the year at 15.11%, likely driven by
+end-of-year disengagement.
+
+Recommendation: Target intervention resources at the 203 at-risk schools,
+with particular focus on Friday attendance campaigns before June.
