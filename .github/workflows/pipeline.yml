@@ -24,6 +24,9 @@ jobs:
       - name: Clean attendance data
         run: python scripts/clean_attendance.py
 
+      - name: Run data quality checks
+        run: python scripts/check_data.py
+
       - name: Load into database
         run: python scripts/load_attendance.py
 
