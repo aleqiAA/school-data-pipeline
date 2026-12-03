@@ -20,6 +20,7 @@ Interactive dashboard with borough filters, at-risk school detection, and demogr
 - ✅ Phase 4: Network graphs and machine learning — Decision Tree, 179 at-risk schools flagged (excl. special-purpose districts)
 - ✅ Phase 5: Demographics join — poverty correlation analysis (1,579 matched schools)
 - ✅ Phase 6: Interactive Streamlit dashboard — deployed live
+- ✅ Phase 7: Predictive modelling — Linear Regression baseline vs Random Forest Regressor, feature importance, actual vs predicted chart
 
 ## Key Findings
 - Worst comparable school: City As School (02M560) at 56.13% absence rate (alternative program serving at-risk youth)

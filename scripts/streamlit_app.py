@@ -2,6 +2,12 @@ import streamlit as st
 import sqlite3
 import pandas as pd
 import matplotlib.pyplot as plt
+import numpy as np
+from sklearn.linear_model import LinearRegression
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import r2_score, mean_absolute_error
+from sklearn.preprocessing import LabelEncoder
 
 st.set_page_config(page_title="NYC School Attendance", layout="wide", page_icon="🏫")
 
@@ -74,6 +80,10 @@ if schools.empty:
     st.warning("No schools match the selected filters.")
     st.stop()
 
+def r_val(df, x, y):
+    d = df.dropna(subset=[x, y])
+    return np.corrcoef(d[x], d[y])[0, 1]
+
 col1, col2, col3 = st.columns(3)
 col1.metric("Worst School", schools.nlargest(1, "absence_rate")["school_name"].values[0],
             f"{schools['absence_rate'].max()}% absence")
@@ -89,8 +99,6 @@ ax.barh(top_schools["school_name"], top_schools["absence_rate"], color="#ff4d6d"
 ax.invert_yaxis()
 ax.tick_params(colors="white")
 ax.spines[:].set_visible(False)
-for spine in ["bottom", "left"]:
-    ax.spines[spine].set_visible(False)
 st.pyplot(fig)
 
 col4, col5 = st.columns(2)
@@ -115,9 +123,10 @@ with col5:
     ax3.spines[:].set_visible(False)
     st.pyplot(fig3)
 
+# --- Poverty vs Absence ---
+r_poverty = r_val(schools, "pct_poverty", "absence_rate")
 st.subheader("Poverty vs Absence Rate")
-st.caption("Pearson r=0.305 — moderate positive correlation. Outliers at very high absence rates are alternative/re-engagement programs.")
-import numpy as np
+st.caption(f"Pearson r = {r_poverty:.3f} — moderate positive correlation. Outliers at very high absence rates are alternative/re-engagement programs.")
 fig4, ax4 = plt.subplots(figsize=(10, 4), facecolor="#0f1117")
 ax4.set_facecolor("#1c1f2e")
 clean = schools.dropna(subset=["pct_poverty", "absence_rate"])
@@ -145,9 +154,11 @@ ax5.set_ylabel("Avg Absence Rate %", color="white")
 st.pyplot(fig5)
 
 # --- Vulnerability Index ---
-st.subheader("School Vulnerability Index")
-st.caption("Schools scoring high on poverty + disabilities + ELL simultaneously. The triple burden invisible in any single metric.")
+r_vuln = r_val(schools, "vulnerability", "absence_rate") if "vulnerability" in schools.columns else None
 schools["vulnerability"] = (schools["pct_poverty"] + schools["pct_disabilities"] + schools["pct_ell"]) / 3
+r_vuln = r_val(schools, "vulnerability", "absence_rate")
+st.subheader("School Vulnerability Index")
+st.caption(f"Pearson r = {r_vuln:.3f} — combined poverty + disabilities + ELL score vs absence. The triple burden invisible in any single metric.")
 fig6, ax6 = plt.subplots(figsize=(10, 4), facecolor="#0f1117")
 ax6.set_facecolor("#1c1f2e")
 sc = ax6.scatter(schools["vulnerability"], schools["absence_rate"],
@@ -179,8 +190,9 @@ st.pyplot(fig7)
 col6, col7 = st.columns(2)
 
 with col6:
+    r_size = r_val(schools, "total_enrollment", "absence_rate")
     st.subheader("School Size vs Absence")
-    st.caption("Do larger schools have worse attendance? Resource dilution effect.")
+    st.caption(f"Pearson r = {r_size:.3f} — do larger schools have worse attendance? Resource dilution effect.")
     fig8, ax8 = plt.subplots(figsize=(5, 4), facecolor="#0f1117")
     ax8.set_facecolor("#1c1f2e")
     s8 = schools.dropna(subset=["total_enrollment", "absence_rate"])
@@ -195,8 +207,9 @@ with col6:
     st.pyplot(fig8)
 
 with col7:
+    r_ell = r_val(schools, "pct_ell", "absence_rate")
     st.subheader("ELL Burden vs Absence")
-    st.caption("English Language Learner % vs absence — language barriers may drive disengagement.")
+    st.caption(f"Pearson r = {r_ell:.3f} — English Language Learner % vs absence. Language barriers may drive disengagement.")
     fig9, ax9 = plt.subplots(figsize=(5, 4), facecolor="#0f1117")
     ax9.set_facecolor("#1c1f2e")
     ax9.scatter(schools["pct_ell"], schools["absence_rate"], color="#06d6a0", alpha=0.4, s=15)
@@ -210,8 +223,9 @@ with col7:
     st.pyplot(fig9)
 
 # --- Disability Rate vs Absence ---
+r_dis = r_val(schools, "pct_disabilities", "absence_rate")
 st.subheader("Disability Rate vs Absence")
-st.caption("Schools with higher disability rates — are support systems keeping up with attendance needs?")
+st.caption(f"Pearson r = {r_dis:.3f} — schools with higher disability rates. Are support systems keeping up with attendance needs?")
 fig10, ax10 = plt.subplots(figsize=(10, 4), facecolor="#0f1117")
 ax10.set_facecolor("#1c1f2e")
 ax10.scatter(schools["pct_disabilities"], schools["absence_rate"], color="#c77dff", alpha=0.5, s=15)
@@ -223,6 +237,60 @@ ax10.spines[:].set_visible(False)
 ax10.set_xlabel("Disability Rate %", color="white")
 ax10.set_ylabel("Absence Rate %", color="white")
 st.pyplot(fig10)
+
+# --- Phase 7: Predictive Model ---
+st.subheader("🤖 Predicting Absence Rate (Phase 7)")
+st.caption("Can we predict a school's absence rate from its demographics? Linear Regression baseline vs Random Forest.")
+
+ml_data = schools.dropna(subset=["pct_poverty", "pct_ell", "pct_disabilities", "economic_need_index", "borough", "absence_rate"]).copy()
+le = LabelEncoder()
+ml_data["borough_enc"] = le.fit_transform(ml_data["borough"])
+
+features = ["pct_poverty", "pct_ell", "pct_disabilities", "economic_need_index", "borough_enc"]
+X = ml_data[features]
+y = ml_data["absence_rate"]
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+lr = LinearRegression().fit(X_train, y_train)
+rf = RandomForestRegressor(n_estimators=100, random_state=42).fit(X_train, y_train)
+
+lr_r2 = r2_score(y_test, lr.predict(X_test))
+rf_r2 = r2_score(y_test, rf.predict(X_test))
+lr_mae = mean_absolute_error(y_test, lr.predict(X_test))
+rf_mae = mean_absolute_error(y_test, rf.predict(X_test))
+
+mc1, mc2, mc3, mc4 = st.columns(4)
+mc1.metric("Linear R²", f"{lr_r2:.3f}")
+mc2.metric("Random Forest R²", f"{rf_r2:.3f}", f"{rf_r2 - lr_r2:+.3f} vs linear")
+mc3.metric("Linear MAE", f"{lr_mae:.2f}%")
+mc4.metric("Random Forest MAE", f"{rf_mae:.2f}%", f"{rf_mae - lr_mae:+.2f}% vs linear")
+
+st.caption("R² = how much variance the model explains (1.0 = perfect). MAE = average prediction error in percentage points.")
+
+# Feature importance
+importances = pd.Series(rf.feature_importances_, index=features).sort_values()
+fig11, ax11 = plt.subplots(figsize=(8, 3), facecolor="#0f1117")
+ax11.set_facecolor("#1c1f2e")
+ax11.barh(importances.index, importances.values, color="#4cc9f0")
+ax11.tick_params(colors="white")
+ax11.spines[:].set_visible(False)
+ax11.set_xlabel("Feature Importance", color="white")
+ax11.set_title("What drives absence rate most? (Random Forest)", color="white")
+st.pyplot(fig11)
+
+# Actual vs Predicted
+fig12, ax12 = plt.subplots(figsize=(8, 4), facecolor="#0f1117")
+ax12.set_facecolor("#1c1f2e")
+ax12.scatter(y_test, rf.predict(X_test), color="#ff4d6d", alpha=0.5, s=15)
+lims = [min(y_test.min(), rf.predict(X_test).min()), max(y_test.max(), rf.predict(X_test).max())]
+ax12.plot(lims, lims, color="white", linewidth=1, linestyle="--")
+ax12.tick_params(colors="white")
+ax12.spines[:].set_visible(False)
+ax12.set_xlabel("Actual Absence Rate %", color="white")
+ax12.set_ylabel("Predicted Absence Rate %", color="white")
+ax12.set_title("Actual vs Predicted (Random Forest)", color="white")
+st.pyplot(fig12)
 
 # --- At-Risk Schools Table ---
 st.subheader("At-Risk Schools Table")
