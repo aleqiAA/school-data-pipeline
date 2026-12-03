@@ -3,7 +3,7 @@
 A data pipeline project built for learning ETL, SQL, automation, and machine learning.
 
 ## 🚀 Live Dashboard
-**[https://school-data-pipeline-rod6x6gzeskt2bsivjpyko.streamlit.app/](https://school-data-pipeline-rod6x6gzeskt2bsivjpyko.streamlit.app/)**
+**[https://school-data-pipeline-djlwmcnt3rkgpvt2twdkr7.streamlit.app/](https://school-data-pipeline-djlwmcnt3rkgpvt2twdkr7.streamlit.app/)**
 
 Interactive dashboard with borough filters, at-risk school detection, and demographic insights.
 
