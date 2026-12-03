@@ -17,15 +17,15 @@ Interactive dashboard with borough filters, at-risk school detection, and demogr
 - ✅ Phase 1: Data ingestion and cleaning (ETL) — 277,153 rows
 - ✅ Phase 2: SQL analytics — absence by day, month, school
 - ✅ Phase 3: Scheduled automation — GitHub Actions every Monday 7am
-- ✅ Phase 4: Network graphs and machine learning — Decision Tree, 203 at-risk schools flagged
-- ✅ Phase 5: Demographics join — poverty correlation analysis (1,841 schools)
+- ✅ Phase 4: Network graphs and machine learning — Decision Tree, 179 at-risk schools flagged (excl. special-purpose districts)
+- ✅ Phase 5: Demographics join — poverty correlation analysis (1,579 matched schools)
 - ✅ Phase 6: Interactive Streamlit dashboard — deployed live
 
 ## Key Findings
-- Worst school: East River Academy (79Q344) at 62.27% absence rate
+- Worst comparable school: City As School (02M560) at 56.13% absence rate (alternative program serving at-risk youth)
 - Friday is the worst day (11.17%), June is the worst month (15.11%)
-- High-poverty schools (>75%) have 62% higher absence than lower-poverty schools
-- 203 schools flagged as at-risk (>15% absence rate)
+- High-poverty schools (>75%) have 61% higher absence than lower-poverty schools (Pearson r=0.305)
+- 179 schools flagged as at-risk (>15% absence rate), excluding District 75/79 special-purpose schools
 
 ## Folder Structure
 ```

@@ -59,8 +59,12 @@ all_boroughs = ["Manhattan", "Bronx", "Brooklyn", "Queens", "Staten Island"]
 selected_boroughs = st.sidebar.multiselect("Borough", all_boroughs, default=all_boroughs)
 threshold = st.sidebar.slider("At-risk threshold (%)", 5, 50, 15)
 top_n = st.sidebar.slider("Top N schools to show", 5, 30, 10)
+exclude_special = st.sidebar.checkbox("Exclude special-purpose districts (75, 79)", value=True)
+st.sidebar.caption("District 75 = special ed, District 79 = re-engagement. Excluding gives a fairer comparison of regular schools.")
 
 schools = schools[schools["borough"].isin(selected_boroughs)]
+if exclude_special:
+    schools = schools[~schools["school_dbn"].str[:2].isin(["75", "79"])]
 schools["total_enrollment"] = pd.to_numeric(schools["total_enrollment"], errors="coerce")
 at_risk = schools[schools["absence_rate"] > threshold]
 st.sidebar.metric("At-risk schools", len(at_risk))
@@ -112,6 +116,7 @@ with col5:
     st.pyplot(fig3)
 
 st.subheader("Poverty vs Absence Rate")
+st.caption("Pearson r=0.305 — moderate positive correlation. Outliers at very high absence rates are alternative/re-engagement programs.")
 import numpy as np
 fig4, ax4 = plt.subplots(figsize=(10, 4), facecolor="#0f1117")
 ax4.set_facecolor("#1c1f2e")
