@@ -1,6 +1,8 @@
 import streamlit as st
 import sqlite3
 import pandas as pd
+import matplotlib
+matplotlib.use("Agg")  # Must be set before importing pyplot for headless environments
 import matplotlib.pyplot as plt
 import numpy as np
 from sklearn.linear_model import LinearRegression
