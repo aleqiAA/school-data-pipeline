@@ -14,8 +14,14 @@ def load_data():
 
     schools = pd.read_sql("""
         SELECT a."School DBN" as school_dbn, d.school_name,
+               CASE substr(d.school_dbn,3,1)
+                   WHEN 'M' THEN 'Manhattan' WHEN 'X' THEN 'Bronx'
+                   WHEN 'K' THEN 'Brooklyn' WHEN 'Q' THEN 'Queens'
+                   WHEN 'R' THEN 'Staten Island' END AS borough,
                ROUND(AVG(a.Absent * 100.0 / a.Enrolled), 2) AS absence_rate,
-               d.pct_poverty, d.economic_need_index
+               ROUND(AVG(a.Released * 100.0 / a.Enrolled), 2) AS release_rate,
+               d.pct_poverty, d.pct_disabilities, d.pct_ell,
+               d.economic_need_index, d.total_enrollment
         FROM attendance a
         JOIN demographics d ON a."School DBN" = d.school_dbn
         GROUP BY a."School DBN"
@@ -49,12 +55,20 @@ def load_data():
 schools, days, months = load_data()
 
 st.sidebar.header("Filters")
+all_boroughs = ["Manhattan", "Bronx", "Brooklyn", "Queens", "Staten Island"]
+selected_boroughs = st.sidebar.multiselect("Borough", all_boroughs, default=all_boroughs)
 threshold = st.sidebar.slider("At-risk threshold (%)", 5, 50, 15)
 top_n = st.sidebar.slider("Top N schools to show", 5, 30, 10)
 
+schools = schools[schools["borough"].isin(selected_boroughs)]
+schools["total_enrollment"] = pd.to_numeric(schools["total_enrollment"], errors="coerce")
 at_risk = schools[schools["absence_rate"] > threshold]
 st.sidebar.metric("At-risk schools", len(at_risk))
 st.sidebar.metric("Total schools", len(schools))
+
+if schools.empty:
+    st.warning("No schools match the selected filters.")
+    st.stop()
 
 col1, col2, col3 = st.columns(3)
 col1.metric("Worst School", schools.nlargest(1, "absence_rate")["school_name"].values[0],
@@ -112,7 +126,101 @@ ax4.set_xlabel("Poverty Rate %", color="white")
 ax4.set_ylabel("Absence Rate %", color="white")
 st.pyplot(fig4)
 
+# --- Borough Comparison ---
+st.subheader("Absence Rate by Borough")
+st.caption("Which borough struggles most? Aggregated average across all schools per borough.")
+borough_avg = schools.groupby("borough")["absence_rate"].mean().sort_values(ascending=False).reset_index()
+fig5, ax5 = plt.subplots(figsize=(8, 3), facecolor="#0f1117")
+ax5.set_facecolor("#1c1f2e")
+bars = ax5.bar(borough_avg["borough"], borough_avg["absence_rate"], color="#f77f00")
+ax5.bar_label(bars, fmt="%.1f%%", color="white", padding=3)
+ax5.tick_params(colors="white")
+ax5.spines[:].set_visible(False)
+ax5.set_ylabel("Avg Absence Rate %", color="white")
+st.pyplot(fig5)
+
+# --- Vulnerability Index ---
+st.subheader("School Vulnerability Index")
+st.caption("Schools scoring high on poverty + disabilities + ELL simultaneously. The triple burden invisible in any single metric.")
+schools["vulnerability"] = (schools["pct_poverty"] + schools["pct_disabilities"] + schools["pct_ell"]) / 3
+fig6, ax6 = plt.subplots(figsize=(10, 4), facecolor="#0f1117")
+ax6.set_facecolor("#1c1f2e")
+sc = ax6.scatter(schools["vulnerability"], schools["absence_rate"],
+                 c=schools["absence_rate"], cmap="RdYlGn_r", alpha=0.6, s=20)
+plt.colorbar(sc, ax=ax6).ax.yaxis.set_tick_params(color="white")
+m6, b6 = np.polyfit(schools["vulnerability"], schools["absence_rate"], 1)
+x6 = np.linspace(schools["vulnerability"].min(), schools["vulnerability"].max(), 100)
+ax6.plot(x6, m6 * x6 + b6, color="white", linewidth=1.5)
+ax6.tick_params(colors="white")
+ax6.spines[:].set_visible(False)
+ax6.set_xlabel("Vulnerability Index (avg of poverty, disabilities, ELL %)", color="white")
+ax6.set_ylabel("Absence Rate %", color="white")
+st.pyplot(fig6)
+
+# --- Release Rate Anomaly ---
+st.subheader("Early Release Rate Anomaly")
+st.caption("Schools releasing students early at unusually high rates — a hidden attendance problem often overlooked.")
+top_release = schools.nlargest(15, "release_rate")
+fig7, ax7 = plt.subplots(figsize=(10, 4), facecolor="#0f1117")
+ax7.set_facecolor("#1c1f2e")
+ax7.barh(top_release["school_name"], top_release["release_rate"], color="#f4a261")
+ax7.invert_yaxis()
+ax7.tick_params(colors="white")
+ax7.spines[:].set_visible(False)
+ax7.set_xlabel("Avg Daily Release Rate %", color="white")
+st.pyplot(fig7)
+
+# --- School Size vs Absence / ELL vs Absence ---
+col6, col7 = st.columns(2)
+
+with col6:
+    st.subheader("School Size vs Absence")
+    st.caption("Do larger schools have worse attendance? Resource dilution effect.")
+    fig8, ax8 = plt.subplots(figsize=(5, 4), facecolor="#0f1117")
+    ax8.set_facecolor("#1c1f2e")
+    s8 = schools.dropna(subset=["total_enrollment", "absence_rate"])
+    ax8.scatter(s8["total_enrollment"], s8["absence_rate"], color="#4cc9f0", alpha=0.4, s=15)
+    m8, b8 = np.polyfit(s8["total_enrollment"], s8["absence_rate"], 1)
+    x8 = np.linspace(s8["total_enrollment"].min(), s8["total_enrollment"].max(), 100)
+    ax8.plot(x8, m8 * x8 + b8, color="white", linewidth=1.5)
+    ax8.tick_params(colors="white")
+    ax8.spines[:].set_visible(False)
+    ax8.set_xlabel("Total Enrollment", color="white")
+    ax8.set_ylabel("Absence Rate %", color="white")
+    st.pyplot(fig8)
+
+with col7:
+    st.subheader("ELL Burden vs Absence")
+    st.caption("English Language Learner % vs absence — language barriers may drive disengagement.")
+    fig9, ax9 = plt.subplots(figsize=(5, 4), facecolor="#0f1117")
+    ax9.set_facecolor("#1c1f2e")
+    ax9.scatter(schools["pct_ell"], schools["absence_rate"], color="#06d6a0", alpha=0.4, s=15)
+    m9, b9 = np.polyfit(schools["pct_ell"], schools["absence_rate"], 1)
+    x9 = np.linspace(schools["pct_ell"].min(), schools["pct_ell"].max(), 100)
+    ax9.plot(x9, m9 * x9 + b9, color="white", linewidth=1.5)
+    ax9.tick_params(colors="white")
+    ax9.spines[:].set_visible(False)
+    ax9.set_xlabel("ELL %", color="white")
+    ax9.set_ylabel("Absence Rate %", color="white")
+    st.pyplot(fig9)
+
+# --- Disability Rate vs Absence ---
+st.subheader("Disability Rate vs Absence")
+st.caption("Schools with higher disability rates — are support systems keeping up with attendance needs?")
+fig10, ax10 = plt.subplots(figsize=(10, 4), facecolor="#0f1117")
+ax10.set_facecolor("#1c1f2e")
+ax10.scatter(schools["pct_disabilities"], schools["absence_rate"], color="#c77dff", alpha=0.5, s=15)
+m10, b10 = np.polyfit(schools["pct_disabilities"], schools["absence_rate"], 1)
+x10 = np.linspace(schools["pct_disabilities"].min(), schools["pct_disabilities"].max(), 100)
+ax10.plot(x10, m10 * x10 + b10, color="white", linewidth=1.5)
+ax10.tick_params(colors="white")
+ax10.spines[:].set_visible(False)
+ax10.set_xlabel("Disability Rate %", color="white")
+ax10.set_ylabel("Absence Rate %", color="white")
+st.pyplot(fig10)
+
+# --- At-Risk Schools Table ---
 st.subheader("At-Risk Schools Table")
-st.dataframe(at_risk[["school_name", "absence_rate", "pct_poverty", "economic_need_index"]]
+st.dataframe(at_risk[["school_name", "borough", "absence_rate", "pct_poverty", "pct_disabilities", "pct_ell", "economic_need_index"]]
              .sort_values("absence_rate", ascending=False).reset_index(drop=True),
              use_container_width=True)
