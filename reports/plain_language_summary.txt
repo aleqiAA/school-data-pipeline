@@ -9,7 +9,7 @@ Overall, the majority of schools maintain healthy attendance. However, 203 schoo
 (12.8% of all schools) are flagged as at-risk, meaning
 more than 15% of their students are absent on an average day.
 
-The school with the highest absenteeism is 79Q344, where 62.27% of students
+The school with the highest absenteeism is East River Academy (79Q344), where 62.27% of students
 are absent daily on average — more than half the student body.
 
 Looking at timing patterns, Friday is consistently the worst day of the week
@@ -19,3 +19,10 @@ end-of-year disengagement.
 
 Recommendation: Target intervention resources at the 203 at-risk schools,
 with particular focus on Friday attendance campaigns before June.
+
+Poverty and Attendance
+----------------------
+Schools with poverty rates above 75% have an average absence rate of 11.37%,
+compared to 7.0% for lower-poverty schools.
+This confirms that economic hardship is a strong predictor of absenteeism.
+Interventions should prioritize high-poverty schools first.

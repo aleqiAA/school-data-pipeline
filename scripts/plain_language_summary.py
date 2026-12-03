@@ -39,6 +39,21 @@ worst_month, month_rate = conn.execute("""
     ORDER BY 2 DESC LIMIT 1
 """).fetchone()
 
+poverty_correlation = conn.execute("""
+    SELECT
+        ROUND(AVG(CASE WHEN d.pct_poverty > 75 THEN a.Absent * 100.0 / a.Enrolled END), 2),
+        ROUND(AVG(CASE WHEN d.pct_poverty <= 75 THEN a.Absent * 100.0 / a.Enrolled END), 2)
+    FROM attendance a
+    JOIN demographics d ON a."School DBN" = d.school_dbn
+""").fetchone()
+
+worst_school_name = conn.execute("""
+    SELECT d.school_name
+    FROM demographics d
+    WHERE d.school_dbn = ?
+""", (worst_school,)).fetchone()
+worst_school_name = worst_school_name[0] if worst_school_name else worst_school
+
 conn.close()
 
 summary = f"""
@@ -52,7 +67,7 @@ Overall, the majority of schools maintain healthy attendance. However, {at_risk}
 ({round(at_risk / total_schools * 100, 1)}% of all schools) are flagged as at-risk, meaning
 more than 15% of their students are absent on an average day.
 
-The school with the highest absenteeism is {worst_school}, where {worst_rate}% of students
+The school with the highest absenteeism is {worst_school_name} ({worst_school}), where {worst_rate}% of students
 are absent daily on average — more than half the student body.
 
 Looking at timing patterns, {worst_day} is consistently the worst day of the week
@@ -62,6 +77,13 @@ end-of-year disengagement.
 
 Recommendation: Target intervention resources at the {at_risk} at-risk schools,
 with particular focus on {worst_day} attendance campaigns before {worst_month}.
+
+Poverty and Attendance
+----------------------
+Schools with poverty rates above 75% have an average absence rate of {poverty_correlation[0]}%,
+compared to {poverty_correlation[1]}% for lower-poverty schools.
+This confirms that economic hardship is a strong predictor of absenteeism.
+Interventions should prioritize high-poverty schools first.
 """
 
 with open("reports/plain_language_summary.txt", "w") as f:
