@@ -30,3 +30,20 @@ Built a network graph connecting 50 schools with similar absence rates using net
 Trained a Decision Tree model that flagged 203 out of 1,583 schools as at-risk (above 15% absence).
 Generated a plain-language narrative summary that turns database numbers into human-readable insights.
 Learned that the simplest ML model (one threshold) is often the most useful and explainable.
+
+## Phase 5 — Demographics Join
+Downloaded NYC School Demographics 2018-2019 dataset (1,841 schools, 39 columns) from NYC Open Data.
+Cleaned the data by filtering to 2018-19 school year, keeping 7 key columns, and stripping % signs from numeric fields.
+Joined the demographics table to attendance on School DBN — the unique school identifier.
+Discovered that high-poverty schools (>75% poverty rate) have 11.37% absence vs 7.0% for lower-poverty schools — a 62% difference.
+Learned that joining two datasets on a shared key is one of the most powerful moves in data analysis.
+Built a scatter plot showing poverty rate vs absence rate with a trend line saved to reports/poverty_vs_absence.png.
+
+## Phase 6 — Interactive Streamlit Dashboard
+Built a fully interactive web dashboard using Streamlit and deployed it live on Streamlit Cloud.
+Added a borough filter by extracting the 3rd character of the School DBN code (M=Manhattan, X=Bronx, K=Brooklyn, Q=Queens, R=Staten Island).
+Built 9 insight sections: top schools, day/month patterns, poverty correlation, borough comparison, vulnerability index, early release anomaly, school size vs absence, ELL burden, and disability rate.
+The vulnerability index combines poverty + disabilities + ELL into a single score — revealing schools under triple burden that no single metric would catch.
+Learned that early release rate is a hidden attendance problem — some schools dismiss students early at rates that rival their absence rates.
+Deployed to Streamlit Cloud for free with a permanent public URL: https://school-data-pipeline-rod6x6gzeskt2bsivjpyko.streamlit.app/
+Learned that a requirements.txt file is essential for cloud deployment — without it the app crashes on missing packages.
